@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import {
   Column,
@@ -8,7 +8,7 @@ import {
   Row,
   Text,
 } from "@/components/shared/custom_widget";
-import { dummyPembayaran } from "@/data/dummy/data_dummy";
+import { useGetSellerOrders } from "@/hooks/penjual.hooks";
 import { ImageAssets } from "@/common/constant/assets";
 import { formatRupiah } from "@/utils/helper";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -23,16 +23,47 @@ const paymentLogoMap = {
 export default function PembayaranPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const postPerPage = 6;
+  const { orders, isLoading } = useGetSellerOrders();
 
-  const totalPosts = dummyPembayaran.length;
+  const mappedOrders = useMemo(
+    () =>
+      orders.map((item, index) => ({
+        id: item?.id || item?._id || index,
+        animalImage:
+          item?.hewan?.gambar || item?.animalImage || ImageAssets.placeholderAnimal,
+        animalName:
+          item?.hewan?.nama || item?.animalName || item?.orderName || "Hewan",
+        animalBreed:
+          item?.hewan?.jenis || item?.animalBreed || item?.breed || "-",
+        price: Number(item?.harga || item?.price || 0),
+        paymentMethod:
+          item?.metodePembayaran || item?.paymentMethod || "qris",
+        userName:
+          item?.pengguna?.nama || item?.userName || item?.customerName || "Pengguna",
+        userAvatar:
+          item?.pengguna?.avatar || item?.userAvatar || ImageAssets.avatarPlaceholder,
+        timeInText:
+          item?.tanggalMasuk || item?.createdAt || item?.updatedAt || item?.tanggal || "-",
+      })),
+    [orders]
+  );
+
+  const totalPosts = mappedOrders.length;
   const totalPages = Math.ceil(totalPosts / postPerPage);
 
   const endIndex = currentPage * postPerPage;
   const startIndex = endIndex - postPerPage;
-  const currentEndIndex = Math.min(endIndex, totalPosts);
-  const currentPosts = dummyPembayaran.slice(startIndex, endIndex);
+  const currentPosts = mappedOrders.slice(startIndex, endIndex);
 
   const paginate = (page) => setCurrentPage(page);
+
+  if (isLoading) {
+    return <div className="text-center py-12">Memuat data pembayaran...</div>;
+  }
+
+  if (mappedOrders.length === 0) {
+    return <div className="text-center py-12">Belum ada data pembayaran.</div>;
+  }
 
   const pageNumbers = [];
   for (let i = 1; i <= totalPages; i++) pageNumbers.push(i);
@@ -86,8 +117,8 @@ export default function PembayaranPage() {
               {/* Pembayaran */}
               <div className="flex items-center">
                 <Image
-                  src={paymentLogoMap[item.paymentMethod]}
-                  alt={item.paymentMethod}
+                  src={paymentLogoMap[item.paymentMethod] || ImageAssets.qrisLogo}
+                  alt={item.paymentMethod || "pembayaran"}
                   width={item.paymentMethod == "qris" ? 40 : 50}
                   height={item.paymentMethod == "qris" ? 40 : 50}
                   className="object-contain"

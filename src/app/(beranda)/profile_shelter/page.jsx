@@ -25,22 +25,46 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useShelter } from "@/contexts/shelter-context";
 
-const shelterData = {
-  shleterName: "RAKA HOME",
-  ownerName: "GavinJAWA",
-  email: "GavinA@gmail.com",
-  noTelephone: "+6282170677488",
+const emptyShelterState = {
+  shleterName: "",
+  ownerName: "",
+  email: "",
+  noTelephone: "",
   metodePembayaran: "mandiri",
-  negara: "indonesia",
-  jalan: "diponegoro",
-  zipCode: "12345",
+  negara: "",
+  jalan: "",
+  zipCode: "",
 };
 
+const mapApiShelterToState = (apiShelter) => ({
+  shleterName:
+    apiShelter?.shleterName || apiShelter?.shelterName || apiShelter?.namaShelter || "",
+  ownerName:
+    apiShelter?.ownerName || apiShelter?.owner || apiShelter?.namaPemilik || "",
+  email: apiShelter?.email || "",
+  noTelephone:
+    apiShelter?.noTelephone || apiShelter?.phone || apiShelter?.noTelepon || "",
+  metodePembayaran:
+    apiShelter?.metodePembayaran || apiShelter?.paymentMethod || "mandiri",
+  negara: apiShelter?.negara || apiShelter?.country || "",
+  jalan: apiShelter?.jalan || apiShelter?.address || "",
+  zipCode: apiShelter?.zipCode || apiShelter?.postalCode || "",
+});
+
 export default function ProfileShelterPage() {
-  const [shelter, setShelter] = useState(shelterData);
-  const [shelterDraft, setShelterDraft] = useState(shelterData);
+  const { shelter: shelterContext, isLoading: shelterLoading } = useShelter();
+  const [shelter, setShelter] = useState(emptyShelterState);
+  const [shelterDraft, setShelterDraft] = useState(emptyShelterState);
   const [isEditing, setIsEditing] = useState(false);
+
+  useEffect(() => {
+    if (!shelterContext) return;
+    const mappedShelter = mapApiShelterToState(shelterContext);
+    setShelter(mappedShelter);
+    setShelterDraft(mappedShelter);
+  }, [shelterContext]);
 
   const [previewUrl, setPreviewUrl] = useState("");
   const [file, setFile] = useState(null);
@@ -118,6 +142,16 @@ export default function ProfileShelterPage() {
     toast.success("Shelter berhasil diupdate");
     setIsEditing(false);
   };
+
+  if (shelterLoading) {
+    return (
+      <Container className="bg-white border border-gray-200 rounded-lg p-8 text-center">
+        <Text size={15} className="font-medium">
+          Memuat profil shelter...
+        </Text>
+      </Container>
+    );
+  }
 
   return (
     <Container className="bg-white border border-gray-200 rounded-lg">

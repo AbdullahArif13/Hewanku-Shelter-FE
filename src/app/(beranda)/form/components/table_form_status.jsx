@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import {
   Column,
@@ -9,24 +9,54 @@ import {
   Text,
   SizedBox,
 } from "@/components/shared/custom_widget";
-import { dummyFormStatus } from "@/data/dummy/data_dummy";
+import { useGetSellerOrders } from "@/hooks/penjual.hooks";
 import { ChevronLeft, ChevronRight, Check, X } from "lucide-react";
 
 export default function TableFormStatus() {
   const [currentPage, setCurrentPage] = useState(1);
   const postPerPage = 4;
+  const { orders, isLoading } = useGetSellerOrders();
 
-  const totalPosts = dummyFormStatus.length;
+  const mappedOrders = useMemo(
+    () =>
+      orders.map((item, index) => ({
+        id: item?.id || item?._id || index,
+        animalImage:
+          item?.hewan?.gambar || item?.animalImage || "/images/placeholder_animal.png",
+        animalName:
+          item?.hewan?.nama || item?.animalName || item?.orderName || "Hewan",
+        animalBreed:
+          item?.hewan?.jenis || item?.animalBreed || item?.breed || "-",
+        pdf: item?.formUrl || item?.pdf || item?.dokumen || "-",
+        timeInText:
+          item?.tanggalMasuk || item?.createdAt || item?.updatedAt || item?.tanggal || "-",
+        userName:
+          item?.pengguna?.nama || item?.userName || item?.customerName || "Pengguna",
+        userAvatar:
+          item?.pengguna?.avatar || item?.userAvatar || "/images/avatar_placeholder.png",
+      })),
+    [orders]
+  );
+
+  const totalPosts = mappedOrders.length;
   const totalPages = Math.ceil(totalPosts / postPerPage);
 
   const endIndex = currentPage * postPerPage;
   const startIndex = endIndex - postPerPage;
-  const currentPosts = dummyFormStatus.slice(startIndex, endIndex);
+  const currentPosts = mappedOrders.slice(startIndex, endIndex);
 
   const paginate = (page) => setCurrentPage(page);
 
   const pageNumbers = [];
   for (let i = 1; i <= totalPages; i++) pageNumbers.push(i);
+
+  if (isLoading) {
+    return <div className="text-center py-12">Memuat data form penjual...</div>;
+  }
+
+  if (mappedOrders.length === 0) {
+    return <div className="text-center py-12">Belum ada data form penjual.</div>;
+  }
 
   return (
     <>

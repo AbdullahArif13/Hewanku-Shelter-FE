@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import {
   Column,
@@ -9,26 +9,53 @@ import {
   Text,
   SizedBox,
 } from "@/components/shared/custom_widget";
-import { dummyAnimal } from "@/data/dummy/data_dummy";
-import { ChevronLeft, ChevronRight, Check, X } from "lucide-react";
+import { useGetSellerOrders } from "@/hooks/penjual.hooks";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ImageAssets, IconAssets } from "@/common/constant/assets";
 import { formatRupiah } from "@/utils/helper";
 
 export default function TableHome() {
   const [currentPage, setCurrentPage] = useState(1);
   const postPerPage = 4;
+  const { orders, isLoading } = useGetSellerOrders();
 
-  const totalPosts = dummyAnimal.length;
+  const mappedOrders = useMemo(
+    () =>
+      orders.map((item, index) => ({
+        id: item?.id || item?._id || index,
+        animalImage:
+          item?.hewan?.gambar || item?.animalImage || ImageAssets.placeholderAnimal,
+        animalName:
+          item?.hewan?.nama || item?.animalName || item?.orderName || "Hewan",
+        animalBreed:
+          item?.hewan?.jenis || item?.animalBreed || item?.breed || "-",
+        price: Number(item?.harga || item?.price || 0),
+        status: item?.status || item?.orderStatus || "Menunggu",
+        timeInText:
+          item?.tanggalMasuk || item?.createdAt || item?.updatedAt || item?.tanggal || "-",
+      })),
+    [orders]
+  );
+
+  const totalPosts = mappedOrders.length;
   const totalPages = Math.ceil(totalPosts / postPerPage);
 
   const endIndex = currentPage * postPerPage;
   const startIndex = endIndex - postPerPage;
-  const currentPosts = dummyAnimal.slice(startIndex, endIndex);
+  const currentPosts = mappedOrders.slice(startIndex, endIndex);
 
   const paginate = (page) => setCurrentPage(page);
 
   const pageNumbers = [];
   for (let i = 1; i <= totalPages; i++) pageNumbers.push(i);
+
+  if (isLoading) {
+    return <div className="text-center py-12">Memuat data penjual...</div>;
+  }
+
+  if (mappedOrders.length === 0) {
+    return <div className="text-center py-12">Belum ada data penjual.</div>;
+  }
 
   return (
     <>
